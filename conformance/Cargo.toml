@@ -1,0 +1,15 @@
+[package]
+name = "ctr-reference"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "ctr-reference"
+path = "reference.rs"
+
+[dependencies]
+ctr = "=0.10.1"

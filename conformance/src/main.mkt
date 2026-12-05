@@ -1,0 +1,119 @@
+fn main()
+    uses io
+{
+    let suffixes = [
+        0u32,
+        1,
+        0xfe,
+        0xff,
+        0x0100,
+        0xfeff,
+        0xffff,
+        0x00ffffff,
+        0x7fffffff,
+        0x80000000,
+        0xff000000,
+        0xfffffffe,
+        0xffffffff,
+    ];
+    let positions = [
+        0u32,
+        1,
+        2,
+        3,
+        0x7f,
+        0xff,
+        0x100,
+        0xffff,
+        0x10000,
+        0x1000000,
+        0x7fffffff,
+        0x80000000,
+        0xfffffffd,
+        0xfffffffe,
+        0xffffffff,
+    ];
+    let mut s: usize = 0;
+    while s < suffixes.len()
+        decreases suffixes.len() - s
+    {
+        let mut input = [0u8; 16];
+        let mut i: usize = 0;
+        while i < 12
+            decreases 12 - i
+        {
+            input[i] = (0x9d + s * 91 + i * 37) as% u8;
+            i += 1;
+        }
+        let suffix = suffixes[s];
+        input[12] = (suffix >> 24) as u8;
+        input[13] = (suffix >> 16) as% u8;
+        input[14] = (suffix >> 8) as% u8;
+        input[15] = suffix as% u8;
+        let mut j: usize = 0;
+        while j < positions.len()
+            decreases positions.len() - j
+        {
+            let block = ctr32_be::block_at(&input, positions[j]);
+            i = 0;
+            while i < 16
+                decreases 16 - i
+            {
+                if i > 0 {
+                    print_str(" ");
+                }
+                print_uint(block[i] as u64);
+                i += 1;
+            }
+            println();
+            j += 1;
+        }
+        s += 1;
+    }
+}
+#[test]
+fn rollover_preserves_the_full_nonce_prefix() {
+    let initial = [
+        0x11u8,
+        0x22,
+        0x33,
+        0x44,
+        0x55,
+        0x66,
+        0x77,
+        0x88,
+        0x99,
+        0xaa,
+        0xbb,
+        0xcc,
+        255,
+        255,
+        255,
+        255,
+    ];
+    let saved = ctr32_be::block_at(&initial, 0);
+    let wrapped = ctr32_be::block_at(&initial, 1);
+    let last = ctr32_be::block_at(&initial, u32::MAX);
+    assert saved == initial;
+    assert wrapped
+        == [0x11u8, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0, 0, 0, 0];
+    assert last
+        == [
+            0x11u8,
+            0x22,
+            0x33,
+            0x44,
+            0x55,
+            0x66,
+            0x77,
+            0x88,
+            0x99,
+            0xaa,
+            0xbb,
+            0xcc,
+            255,
+            255,
+            255,
+            254,
+        ];
+}
